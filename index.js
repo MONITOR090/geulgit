@@ -37,10 +37,16 @@
  .tone:after{content:"";background:var(--tone);width:32px;height:24px;border:1px solid #0002;border-radius:7px}
  #swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:8px}
  #swatches button{height:32px;border:1px solid #0001;border-radius:8px}
- #chart{object-fit:fill;height:100px;touch-action:none;cursor:crosshair;border-radius:10px;margin:8px 0}
+ #chart{object-fit:fill;height:100px;touch-action:pan-y pinch-zoom;user-select:none;cursor:crosshair;border-radius:10px;margin:8px 0}
  #rgb input{width:48px;box-sizing:border-box}
  #picker{padding:6px 0}
  #save{width:100%;margin-top:6px}
+ #device{grid-column:1/-1;font-size:13px;background:#f1edf6;border-radius:10px;padding:9px}
+ #device button{font-size:14px;padding:8px}
+ #device footer{gap:5px;margin:6px 0}
+ #device input{flex:1;min-width:0;text-align:left;padding:0 8px}
+ #device select{background:white}
+ #deviceStatus{overflow-wrap:anywhere}
  </style>
  <button hidden id="pop">✧ 발췌하기</button>
  <dialog aria-label="글깃 발췌 카드">
@@ -56,7 +62,14 @@
  </div></div>
  <section>
  <select aria-label="테마"><option>달빛 호수</option><option>복숭아빛 노을</option><option>안개 숲</option><option>오래된 편지</option><option>벚꽃 편지</option><option>한밤의 은하</option><option>민트 소다</option><option>흑백 필름</option></select>
- <select aria-label="글꼴"><option>명조</option><option>고딕</option><option>나눔명조</option><option>고운돋움</option><option>고운바탕</option><option>나눔고딕</option></select>
+ <select aria-label="글꼴"><option>명조</option><option>고딕</option><option>나눔명조</option><option>고운돋움</option><option>고운바탕</option><option>나눔고딕</option><option value="device">내 기기 글꼴</option></select>
+ <div id="device" hidden>
+ <footer><button id="listFonts">설치 글꼴 목록</button><button id="chooseFile">글꼴 파일 열기</button></footer>
+ <input hidden type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2">
+ <select hidden id="installed" aria-label="설치된 글꼴"></select>
+ <footer><input id="fontName" aria-label="설치 글꼴 이름" placeholder="설치 글꼴 이름 입력"><button id="applyFont">적용</button></footer>
+ <div role="status" id="deviceStatus"></div>
+ </div>
  <select aria-label="정렬"><option>가운데 정렬</option><option>왼쪽 정렬</option></select>
  <select aria-label="비율"><option>자동 높이</option><option>정사각형</option><option>세로 4 × 5</option></select>
  <select aria-label="배경"><option>테마 그림</option><option>그라데이션</option><option>단색</option><option>모눈종이</option></select>
@@ -74,7 +87,7 @@
  </div><button id="save">PNG 저장</button></dialog>`;
  const find=s=>ui.querySelector(s);
  const pop=find('#pop'), dialog=find('dialog'), canvas=find('canvas'), save=find('#save');
- const [theme,font,align,ratio]=ui.querySelectorAll('section select');
+ const [theme,font,align,ratio]=ui.querySelectorAll('section > select');
  let quote='', persona='';
  const mask=find('#mask'), aliases=find('#aliases'), options=find('#maskOptions');
  const preference='geulgit.hidePersona';
@@ -142,7 +155,62 @@
   color.value=palette[3];
  }
  find('#reset').onclick=()=>{resetColors();draw()};
+ const device=find('#device'), status=find('#deviceStatus'), installed=find('#installed');
+ const upload=find('#fontFile'), nameInput=find('#fontName'), listButton=find('#listFonts');
+ listButton.hidden=!window.queryLocalFonts;
+ status.textContent=listButton.hidden?'목록을 지원하지 않는 브라우저예요. 이름을 입력하거나 파일을 선택하세요.':'원하는 글꼴을 선택하세요.';
+ let custom=null, requestId=0, pending=false;
+ async function useFont(label,source){
+  const id=++requestId;
+  pending=true;
+  status.textContent='글꼴 불러오는 중…';
+  save.disabled=true;
+  try{
+   const data=await source();
+   const next=await new FontFace('GeulgitUser'+id,data).load();
+   if(id!==requestId)return;
+   if(custom)document.fonts.delete(custom);
+   custom=next;
+   document.fonts.add(custom);
+   status.textContent='적용됨 · '+label;
+   page=0;
+  }catch{
+   if(id!==requestId)return;
+   status.textContent='적용 실패 · 이름을 확인하거나 다른 글꼴 파일을 선택하세요.';
+   if(custom)document.fonts.delete(custom);
+   custom=null;
+  }
+  pending=false;
+  if(dialog.open && font.value==='device')draw();
+ }
+ listButton.onclick=async()=>{
+  try{
+   const fonts=await window.queryLocalFonts();
+   if(!fonts.length)throw Error();
+   installed.replaceChildren(new Option('글꼴 선택',''));
+   for(const item of fonts.sort((a,b)=>a.fullName.localeCompare(b.fullName,'ko'))){
+    installed.add(new Option(item.fullName,item.postscriptName));
+   }
+   installed.hidden=false;
+   installed.onchange=()=>{
+    const item=fonts.find(f=>f.postscriptName===installed.value);
+    if(item)useFont(item.fullName,async()=> (await item.blob()).arrayBuffer());
+   };
+  }catch{status.textContent='목록을 열 수 없어요. 글꼴 파일을 선택하거나 이름을 입력하세요.'}
+ };
+ find('#chooseFile').onclick=()=>upload.click();
+ upload.onchange=()=>{
+  const file=upload.files[0];
+  if(file)useFont(file.name,()=>file.arrayBuffer());
+  upload.value='';
+ };
+ find('#applyFont').onclick=()=>{
+  const name=nameInput.value.trim();
+  if(name)useFont(name,()=> 'local('+CSS.escape(name)+')');
+ };
+ nameInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();find('#applyFont').click()}};
  dialog.oninput=e=>{
+  if(device.contains(e.target))return;
   if([theme,font,ratio,number,range,mask,aliases].includes(e.target)) page=0;
   if(e.target===theme) resetColors();
   if(e.target===range) number.value=range.value;
@@ -218,8 +286,24 @@
   const y=Math.max(0,Math.min(99,Math.floor((e.clientY-box.top)*100/box.height)));
   applyRGB(Array.from(paint.getImageData(x,y,1,1).data.slice(0,3)));
  }
- chart.onpointerdown=e=>{chart.setPointerCapture(e.pointerId);sample(e)};
- chart.onpointermove=e=>{if(chart.hasPointerCapture(e.pointerId))sample(e)};
+ // Touch gestures belong to scrolling until a stationary tap ends.
+ let tap=null;
+ chart.onpointerdown=e=>{
+  if(!e.isPrimary || e.button!==0){tap=null;return}
+  chart.setPointerCapture(e.pointerId);
+  if(e.pointerType==='mouse')sample(e);
+  else tap={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp};
+ };
+ function moved(e){return Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8}
+ chart.onpointermove=e=>{
+  if(e.pointerType==='mouse' && e.buttons===1 && chart.hasPointerCapture(e.pointerId))sample(e);
+  else if(tap && moved(e))tap=null;
+ };
+ chart.onpointerup=e=>{
+  if(tap?.id===e.pointerId && !moved(e) && e.timeStamp-tap.time<500)sample(e);
+  tap=null;
+ };
+ chart.onpointercancel=chart.onlostpointercapture=()=>{tap=null};
  function draw(sync=true){
   if(sync)syncColors();
   else{
@@ -228,12 +312,19 @@
   }
   nav.hidden=true;
 
+  device.hidden=font.value!=='device';
   const content=cardText();
   canvas.width=1;
   if(mask.value==='hide' && !persona && !aliases.value.split(',').some(n=>n.trim())){
    canvas.style.display='none';
    save.disabled=true;
    find('[role=alert]').textContent='';
+   return;
+  }
+  if(!device.hidden && (!custom || pending)){
+   save.disabled=true;
+   canvas.style.display='none';
+   find('[role=alert]').textContent='기기 글꼴을 선택해 주세요.';
    return;
   }
   const ctx=canvas.getContext('2d');
@@ -263,7 +354,7 @@
    find('[role=alert]').textContent='글꼴 불러오는 중…';
    return;
   }
-  const face=size+'px '+(file?family+',sans-serif':font.selectedIndex?'system-ui,sans-serif':'"Nanum Myeongjo","AppleMyungjo","Noto Serif CJK KR",Batang,serif');
+  const face=size+'px '+(!device.hidden?custom.family+',sans-serif':file?family+',sans-serif':font.selectedIndex?'system-ui,sans-serif':'"Nanum Myeongjo","AppleMyungjo","Noto Serif CJK KR",Batang,serif');
   ctx.font=face;
   const lines=[];
   const segmenter=new Intl.Segmenter('ko');
