@@ -27,31 +27,53 @@
  input[type=range]{min-width:40px;accent-color:#503778;width:100%;margin:14px 0}
  footer button{flex:1}
  button:disabled{opacity:.45}
+ dialog[open]{display:flex;flex-direction:column;max-height:92dvh;box-sizing:border-box;width:min(480px,96vw);padding:14px;overflow:hidden}
+ #settings{overflow:auto;overscroll-behavior:contain;min-height:0;padding:4px}
+ #preview{flex:none;max-height:29dvh;margin:6px auto}
+ #nav,#rgb{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px}
+ [hidden]{display:none!important}
+ #nav button,#done,#reset,.tone{background:#eeeaf4;color:#473c59;padding:8px}
+ .tone{display:flex;align-items:center;justify-content:space-between}
+ .tone:after{content:"";background:var(--tone);width:32px;height:24px;border:1px solid #0002;border-radius:7px}
+ #swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:8px}
+ #swatches button{height:32px;border:1px solid #0001;border-radius:8px}
+ #chart{object-fit:fill;height:100px;touch-action:none;cursor:crosshair;border-radius:10px;margin:8px 0}
+ #rgb input{width:48px;box-sizing:border-box}
+ #picker{padding:6px 0}
+ #save{width:100%;margin-top:6px}
  </style>
  <button hidden id="pop">✧ 발췌하기</button>
  <dialog aria-label="글깃 발췌 카드">
  <header>글깃 · 발췌 카드<button aria-label="닫기">✕</button></header>
- <canvas></canvas>
+ <canvas id="preview"></canvas>
+ <div id="nav" hidden><button id="prev">이전</button><span aria-live="polite"></span><button id="next">다음</button></div>
+ <div role="alert"></div><div id="settings">
  <div id="privacy">
  <label>페르소나 이름<select id="mask"><option value="show">안 가리기</option><option value="hide">가리기</option></select></label>
  <div id="maskOptions" hidden>
  <input id="aliases" aria-label="추가로 가릴 이름" placeholder="추가로 가릴 이름 (쉼표로 구분)" autocomplete="off" spellcheck="false">
  <div id="count" role="status"></div>
- </div></div><div role="alert"></div>
+ </div></div>
  <section>
  <select aria-label="테마"><option>달빛 호수</option><option>복숭아빛 노을</option><option>안개 숲</option><option>오래된 편지</option><option>벚꽃 편지</option><option>한밤의 은하</option><option>민트 소다</option><option>흑백 필름</option></select>
- <select aria-label="글꼴"><option>명조</option><option>고딕</option><option>나눔명조</option><option>고운돋움</option><option>개구쟁이</option><option>검은고딕</option></select>
+ <select aria-label="글꼴"><option>명조</option><option>고딕</option><option>나눔명조</option><option>고운돋움</option><option>고운바탕</option><option>나눔고딕</option></select>
  <select aria-label="정렬"><option>가운데 정렬</option><option>왼쪽 정렬</option></select>
  <select aria-label="비율"><option>자동 높이</option><option>정사각형</option><option>세로 4 × 5</option></select>
  <select aria-label="배경"><option>테마 그림</option><option>그라데이션</option><option>단색</option><option>모눈종이</option></select>
- <label>글자색<input id="textColor" type="color" value="#ffefe1"></label>
- <label>배경색<input id="paper" type="color" value="#111932"></label>
  <button id="reset">테마색 복원</button>
+ <button class="tone" id="textColor" value="#383854">글자색</button>
+ <button class="tone" id="paper" value="#c6d5ed">배경색</button>
  </section>
+ <div id="picker" hidden>
+ <footer><strong id="toneName"></strong><button id="done">완료</button></footer>
+ <div id="swatches"></div>
+ <canvas width="360" height="100" id="chart" aria-label="색상표"></canvas>
+ <div id="rgb"></div>
+ </div>
  <footer>글자 크기<input aria-label="글자 크기" type="range" min="20" max="120" value="48" style="flex:1"><input aria-label="크기 숫자" type="number" min="20" max="120" value="48">px</footer>
- <footer><button>PNG 저장</button></footer></dialog>`;
+ </div><button id="save">PNG 저장</button></dialog>`;
  const find=s=>ui.querySelector(s);
- const pop=find('#pop'), dialog=find('dialog'), canvas=find('canvas'), save=find('footer button');
+ const pop=find('#pop'), dialog=find('dialog'), canvas=find('canvas'), save=find('#save');
  const [theme,font,align,ratio]=ui.querySelectorAll('section select');
  let quote='', persona='';
  const mask=find('#mask'), aliases=find('#aliases'), options=find('#maskOptions');
@@ -102,14 +124,17 @@
   persona=window.SillyTavern?.getContext?.()?.name1?.trim() || '';
   pop.hidden=true;
   window.getSelection().removeAllRanges();
+  page=0;
+  picker.hidden=true;
   dialog.showModal();
+  find('#settings').scrollTop=0;
   draw();
  };
  find('header button').onclick=()=>dialog.close();
  dialog.onclose=()=>{quote=persona=aliases.value='';canvas.width=1};
- const range=find('[type=range]'), number=find('[type=number]');
+ const range=find('[type=range]'), number=find('[aria-label="크기 숫자"]');
  const color=find('#textColor'), paper=find('#paper'), background=find('[aria-label="배경"]');
- const files=['nanummyeongjo-NanumMyeongjo','gowundodum-GowunDodum','gaegu-Gaegu','blackhansans-BlackHanSans'];
+ const files=['nanummyeongjo-NanumMyeongjo','gowundodum-GowunDodum','gowunbatang-GowunBatang','nanumgothic-NanumGothic'];
  const loaded=new Map();
  function resetColors(){
   const palette=palettes[theme.selectedIndex];
@@ -118,6 +143,7 @@
  }
  find('#reset').onclick=()=>{resetColors();draw()};
  dialog.oninput=e=>{
+  if([theme,font,ratio,number,range,mask,aliases].includes(e.target)) page=0;
   if(e.target===theme) resetColors();
   if(e.target===range) number.value=range.value;
   if(e.target===number && number.value) range.value=number.value;
@@ -126,7 +152,7 @@
  number.onchange=()=>{number.value=range.value};
  number.onblur=number.onchange;
  const palettes=[
-  ['#111932','#46457b','#cd94a2','#ffefe1','#191d41'],
+  ['#c6d5ed','#e6dff3','#efcad5','#383854','#767caa'],
   ['#ffccc6','#ffdfce','#f3ad98','#602f42','#b45461'],
   ['#bad8cd','#e0ede0','#94babb','#143f41','#225455'],
   ['#ead7b6','#fff5df','#e3be93','#583c2a','#975936'],
@@ -135,7 +161,73 @@
   ['#d3fff0','#bfebef','#79d0dc','#114d58','#39859b'],
   ['#191919','#323232','#151515','#faf5ed','#ffffff']
  ];
- function draw(){
+ let page=0, active=color;
+ const nav=find('#nav'), picker=find('#picker'), chart=find('#chart');
+ find('#prev').onclick=()=>{page--;draw()};
+ find('#next').onclick=()=>{page++;draw()};
+ const paint=chart.getContext('2d',{willReadFrequently:true});
+ for(let x=0;x<360;x++){
+  const strip=paint.createLinearGradient(0,0,0,100);
+  strip.addColorStop(0,'white');
+  strip.addColorStop(.42,'hsl('+x+' 58% 78%)');
+  strip.addColorStop(.76,'hsl('+x+' 36% 36%)');
+  strip.addColorStop(1,'black');
+  paint.fillStyle=strip;
+  paint.fillRect(x,0,1,100);
+ }
+ const channels=Array.from('RGB',letter=>{
+  const label=document.createElement('label'), field=document.createElement('input');
+  label.textContent=letter;
+  Object.assign(field,{type:'number',min:0,max:255,inputMode:'numeric'});
+  label.append(field);
+  find('#rgb').append(label);
+  field.oninput=e=>{
+   e.stopPropagation();
+   if(field.value!=='') applyRGB(channels.map(c=>Number(c.value)),false);
+  };
+  field.onblur=()=>syncColors();
+  return field;
+ });
+ function syncColors(){
+  for(const target of [paper,color]) target.style.setProperty('--tone',target.value);
+  find('#toneName').textContent=active.textContent+' · '+active.value.toUpperCase();
+  channels.forEach((c,i)=>c.value=parseInt(active.value.slice(1+i*2,3+i*2),16));
+ }
+ function applyRGB(values,sync=true){
+  active.value='#'+values.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+  draw(sync);
+ }
+ for(const target of [paper,color]) target.onclick=()=>{
+  active=target;
+  picker.hidden=false;
+  syncColors();
+  picker.scrollIntoView({block:'nearest'});
+ };
+ find('#done').onclick=()=>{picker.hidden=true;active.focus()};
+ for(const hex of ['fff5e6','f6d5c9','f3ccda','e2d7f5','cedff4','c5e5e6','d6e7d9','e7ded3',
+                   '594339','864e4a','78435d','554570','394867','28535e','34594f','39363e']){
+  const chip=document.createElement('button');
+  chip.style.background='#'+hex;
+  chip.setAttribute('aria-label','#'+hex);
+  chip.onclick=()=>{active.value='#'+hex;draw()};
+  find('#swatches').append(chip);
+ }
+ function sample(e){
+  const box=chart.getBoundingClientRect();
+  const x=Math.max(0,Math.min(359,Math.floor((e.clientX-box.left)*360/box.width)));
+  const y=Math.max(0,Math.min(99,Math.floor((e.clientY-box.top)*100/box.height)));
+  applyRGB(Array.from(paint.getImageData(x,y,1,1).data.slice(0,3)));
+ }
+ chart.onpointerdown=e=>{chart.setPointerCapture(e.pointerId);sample(e)};
+ chart.onpointermove=e=>{if(chart.hasPointerCapture(e.pointerId))sample(e)};
+ function draw(sync=true){
+  if(sync)syncColors();
+  else{
+   active.style.setProperty('--tone',active.value);
+   find('#toneName').textContent=active.textContent+' · '+active.value.toUpperCase();
+  }
+  nav.hidden=true;
+
   const content=cardText();
   canvas.width=1;
   if(mask.value==='hide' && !persona && !aliases.value.split(',').some(n=>n.trim())){
@@ -192,12 +284,24 @@
    }
    lines.push(line.trimEnd());
   }
-  const need=Math.ceil(440+step*lines.length);
-  const h=[Math.max(800,need),1080,1350][ratio.selectedIndex];
-  save.disabled=h<need || h>8000;
-  find('[role=alert]').textContent=save.disabled?'글자를 줄이거나 자동 높이를 선택해 주세요. 긴 글은 나눠서 발췌해 주세요.':'';
-  canvas.style.display=save.disabled?'none':'block';
-  if(save.disabled)return;
+  const fixed=[0,1080,1350][ratio.selectedIndex];
+  const capacity=Math.floor(((fixed||8000)-440)/step);
+  const pages=[];
+  for(let i=0;i<lines.length;i+=capacity){
+   const chunk=lines.slice(i,i+capacity);
+   if(chunk.some(line=>line.trim()))pages.push(chunk);
+  }
+  page=Math.min(Math.max(0,page),pages.length-1);
+  const visible=pages[page]||[];
+  const h=fixed||Math.max(800,Math.ceil(440+step*visible.length));
+  nav.hidden=pages.length<=1;
+  find('#prev').disabled=page===0;
+  find('#next').disabled=page>=pages.length-1;
+  find('#nav span').textContent=(page+1)+' / '+pages.length+'장 · 자동 분할';
+  save.textContent=nav.hidden?'PNG 저장':'현재 장 PNG 저장 ('+(page+1)+'/'+pages.length+')';
+  save.disabled=false;
+  find('[role=alert]').textContent='';
+  canvas.style.display='block';
   canvas.width=1080;canvas.height=h;
   const g=ctx.createLinearGradient(0,0,0,h);
   [top,mid,end].forEach((c,i)=>g.addColorStop([0,.68,1][i],c));
@@ -269,11 +373,11 @@
   }
   ctx.fillStyle=ink;ctx.globalAlpha=1;ctx.font=face;
   ctx.textBaseline='middle';ctx.textAlign=align.selectedIndex?'left':'center';
-  lines.forEach((line,i)=>ctx.fillText(line,align.selectedIndex?110:540,h/2+12+(i-(lines.length-1)/2)*step));
+  visible.forEach((line,i)=>ctx.fillText(line,align.selectedIndex?110:540,h/2+12+(i-(visible.length-1)/2)*step));
  }
  save.onclick=()=>{
   const a=document.createElement('a');
-  a.download='geulgit-'+Date.now()+'.png';
+  a.download='geulgit-'+Date.now()+'-'+(page+1)+'.png';
   a.href=canvas.toDataURL();a.click();
  };
 })();

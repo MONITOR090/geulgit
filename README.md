@@ -32,8 +32,8 @@ SillyTavern에서 한 메시지 안의 문구를 선택해 PNG 카드로 저장�
 | --- | --- |
 | 나눔명조 | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/nanummyeongjo) · [OFL](fonts/nanummyeongjo-OFL.txt) |
 | 고운돋움 | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/gowundodum) · [OFL](fonts/gowundodum-OFL.txt) |
-| 개구쟁이 | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/gaegu) · [OFL](fonts/gaegu-OFL.txt) |
-| 검은고딕 | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/blackhansans) · [OFL](fonts/blackhansans-OFL.txt) |
+| 고운바탕 | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/gowunbatang) · [OFL](fonts/gowunbatang-OFL.txt) |
+| 나눔고딕 | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/nanumgothic) · [OFL](fonts/nanumgothic-OFL.txt) |
 
 ## 1.2.0 페르소나 이름 가리기
 
@@ -42,3 +42,9 @@ SillyTavern에서 한 메시지 안의 문구를 선택해 PNG 카드로 저장�
 가리기를 켜면 현재 페르소나 이름과 `{user}`, `{{user}}`를 미리보기와 PNG에서 ○○로 바꿉니다. 원본 대화는 그대로 유지됩니다. 별명이나 이전 이름은 쉼표로 구분해 추가하세요. 추가 입력은 창을 닫으면 지워집니다.
 
 대소문자를 구분하지 않고 단어 안의 일치 부분도 바꿉니다. 띄어쓰기나 표기가 다른 이름은 남을 수 있으니 공유 전에 미리보기를 확인하세요.
+
+## 1.3.0 모바일 편집
+
+- 정사각형과 세로 4×5에서 긴 글은 선택한 크기를 유지한 채 여러 장으로 나뉩니다. 이전·다음으로 확인하고 **현재 장 PNG 저장**을 각 장에서 눌러 주세요. 자동 높이는 8,000px를 넘을 때 나뉩니다.
+- 글자색이나 배경색을 누르면 현재 색상으로 시작합니다. 추천색을 선택하거나 색상표를 터치하고 드래그하세요. R, G, B 값은 0~255로 조정할 수 있습니다.
+- 달빛 호수의 기본색을 연한 하늘색과 라벤더로 변경했습니다. 개구쟁이와 검은고딕을 고운바탕과 나눔고딕으로 교체했습니다.
