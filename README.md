@@ -24,17 +24,6 @@ SillyTavern에서 한 메시지 안의 문구를 선택해 PNG 카드로 저장�
 - 배경은 테마 그림, 그라데이션, 단색, 모눈종이 중 선택할 수 있습니다. 배경색은 그라데이션의 시작 색이나 종이 색을 바꿉니다.
 - 글자색과 배경색은 직접 지정할 수 있습니다. 테마를 바꾸거나 **테마색 복원**을 누르면 해당 테마의 기본 색으로 돌아갑니다.
 
-### 포함 글꼴
-
-아래 Google Fonts 원본 글꼴은 SIL Open Font License 1.1에 따라 배포하며 상업용 이미지 제작에 사용할 수 있습니다. 기기 기본 명조와 고딕은 별도입니다.
-
-| 글꼴 | 원본 및 라이선스 |
-| --- | --- |
-| 나눔명조 | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/nanummyeongjo) · [OFL](fonts/nanummyeongjo-OFL.txt) |
-| 고운돋움 | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/gowundodum) · [OFL](fonts/gowundodum-OFL.txt) |
-| 고운바탕 | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/gowunbatang) · [OFL](fonts/gowunbatang-OFL.txt) |
-| 나눔고딕 | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/nanumgothic) · [OFL](fonts/nanumgothic-OFL.txt) |
-
 ## 1.2.0 페르소나 이름 가리기
 
 발췌 카드 설정창의 **페르소나 이름**에서 **가리기** 또는 **안 가리기**를 선택하세요. 기본값은 안 가리기입니다. 같은 브라우저와 사이트에서 선택 상태만 기억합니다.
