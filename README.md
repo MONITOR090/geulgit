@@ -16,3 +16,21 @@ SillyTavern에서 한 메시지 안의 문구를 선택해 PNG 카드로 저장�
 대화 본문에서 원하는 문장을 드래그하거나 휴대폰에서 길게 눌러 선택한 뒤 **발췌하기**를 누르세요. 달빛 호수, 복숭아빛 노을, 안개 숲, 오래된 편지 중 하나를 고르고 글꼴, 정렬, 크기와 비율을 조절한 뒤 **PNG 저장**을 누르세요.
 
 글이 길면 자동 높이를 선택하거나 여러 장으로 나눠 주세요. 글꼴은 기기에 따라 달라집니다. 이미지 생성은 브라우저 안에서 이루어지며 이 확장 프로그램은 선택한 문구를 외부로 전송하지 않습니다.
+
+## 1.1.0 꾸미기
+
+- 글자 크기는 저장 이미지 기준 20~120px입니다. 슬라이더를 움직이거나 숫자를 입력하세요.
+- 벚꽃 편지, 한밤의 은하, 민트 소다, 흑백 필름을 포함한 테마 8종을 제공합니다.
+- 배경은 테마 그림, 그라데이션, 단색, 모눈종이 중 선택할 수 있습니다. 배경색은 그라데이션의 시작 색이나 종이 색을 바꿉니다.
+- 글자색과 배경색은 직접 지정할 수 있습니다. 테마를 바꾸거나 **테마색 복원**을 누르면 해당 테마의 기본 색으로 돌아갑니다.
+
+### 포함 글꼴
+
+아래 Google Fonts 원본 글꼴은 SIL Open Font License 1.1에 따라 배포하며 상업용 이미지 제작에 사용할 수 있습니다. 기기 기본 명조와 고딕은 별도입니다.
+
+| 글꼴 | 원본 및 라이선스 |
+| --- | --- |
+| 나눔명조 | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/nanummyeongjo) · [OFL](fonts/nanummyeongjo-OFL.txt) |
+| 고운돋움 | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/gowundodum) · [OFL](fonts/gowundodum-OFL.txt) |
+| 개구쟁이 | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/gaegu) · [OFL](fonts/gaegu-OFL.txt) |
+| 검은고딕 | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/blackhansans) · [OFL](fonts/blackhansans-OFL.txt) |
