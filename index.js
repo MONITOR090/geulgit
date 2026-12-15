@@ -20,6 +20,9 @@
  section{display:grid;grid-template-columns:1fr 1fr;gap:8px}
  select{width:100%;min-width:0}
  label{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:14px}
+ #mask{width:48%}
+ #aliases{box-sizing:border-box;width:100%;margin:5px 0;padding:6px;text-align:left}
+ #privacy{margin-bottom:10px;color:#604f71;font-size:13px}
  input:not([type=range]){width:58px;height:36px;border:1px solid #ddd5ed;border-radius:8px;background:white;color:#332d40;font-size:16px;text-align:center}
  input[type=range]{min-width:40px;accent-color:#503778;width:100%;margin:14px 0}
  footer button{flex:1}
@@ -28,7 +31,13 @@
  <button hidden id="pop">✧ 발췌하기</button>
  <dialog aria-label="글깃 발췌 카드">
  <header>글깃 · 발췌 카드<button aria-label="닫기">✕</button></header>
- <canvas></canvas><div role="alert"></div>
+ <canvas></canvas>
+ <div id="privacy">
+ <label>페르소나 이름<select id="mask"><option value="show">안 가리기</option><option value="hide">가리기</option></select></label>
+ <div id="maskOptions" hidden>
+ <input id="aliases" aria-label="추가로 가릴 이름" placeholder="추가로 가릴 이름 (쉼표로 구분)" autocomplete="off" spellcheck="false">
+ <div id="count" role="status"></div>
+ </div></div><div role="alert"></div>
  <section>
  <select aria-label="테마"><option>달빛 호수</option><option>복숭아빛 노을</option><option>안개 숲</option><option>오래된 편지</option><option>벚꽃 편지</option><option>한밤의 은하</option><option>민트 소다</option><option>흑백 필름</option></select>
  <select aria-label="글꼴"><option>명조</option><option>고딕</option><option>나눔명조</option><option>고운돋움</option><option>개구쟁이</option><option>검은고딕</option></select>
@@ -43,8 +52,26 @@
  <footer><button>PNG 저장</button></footer></dialog>`;
  const find=s=>ui.querySelector(s);
  const pop=find('#pop'), dialog=find('dialog'), canvas=find('canvas'), save=find('footer button');
- const [theme,font,align,ratio]=ui.querySelectorAll('select');
- let quote='';
+ const [theme,font,align,ratio]=ui.querySelectorAll('section select');
+ let quote='', persona='';
+ const mask=find('#mask'), aliases=find('#aliases'), options=find('#maskOptions');
+ const preference='geulgit.hidePersona';
+ try{if(localStorage.getItem(preference)==='hide') mask.value='hide'}catch{}
+ mask.onchange=()=>{try{localStorage.setItem(preference,mask.value)}catch{}};
+ function cardText(){
+  options.hidden=mask.value==='show';
+  if(mask.value==='show') return quote;
+  const names=[persona,...aliases.value.split(',')]
+   .map(n=>n.trim().normalize()).filter(Boolean).sort((a,b)=>b.length-a.length);
+  const patterns=names.map(n=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+  const macro=/\{\{\s*user\s*\}\}|\{\s*user\s*\}/i;
+  const matcher=new RegExp([macro.source,...patterns].join('|'),'giu');
+  let count=0;
+  const result=quote.normalize().replace(matcher,()=>{count++;return '○○'});
+  find('#count').textContent=(persona?'':'자동 인식 실패 · 이름을 입력해 주세요. ')+
+   (count?count+'곳 가림 · 별명도 확인해 주세요.':'일치하는 이름이 없어요.');
+  return result;
+ }
  function selection(){
   const s=window.getSelection();
   if(!s?.rangeCount || s.isCollapsed) return;
@@ -72,13 +99,14 @@
   const part=selection();
   if(!part)return;
   quote=part.value;
+  persona=window.SillyTavern?.getContext?.()?.name1?.trim() || '';
   pop.hidden=true;
   window.getSelection().removeAllRanges();
   dialog.showModal();
   draw();
  };
  find('header button').onclick=()=>dialog.close();
- dialog.onclose=()=>{quote='';canvas.width=1};
+ dialog.onclose=()=>{quote=persona=aliases.value='';canvas.width=1};
  const range=find('[type=range]'), number=find('[type=number]');
  const color=find('#textColor'), paper=find('#paper'), background=find('[aria-label="배경"]');
  const files=['nanummyeongjo-NanumMyeongjo','gowundodum-GowunDodum','gaegu-Gaegu','blackhansans-BlackHanSans'];
@@ -108,6 +136,14 @@
   ['#191919','#323232','#151515','#faf5ed','#ffffff']
  ];
  function draw(){
+  const content=cardText();
+  canvas.width=1;
+  if(mask.value==='hide' && !persona && !aliases.value.split(',').some(n=>n.trim())){
+   canvas.style.display='none';
+   save.disabled=true;
+   find('[role=alert]').textContent='';
+   return;
+  }
   const ctx=canvas.getContext('2d');
   const [,mid,end,,hill]=palettes[theme.selectedIndex];
   const top=paper.value, ink=color.value, mode=background.selectedIndex;
@@ -139,7 +175,7 @@
   ctx.font=face;
   const lines=[];
   const segmenter=new Intl.Segmenter('ko');
-  for(const paragraph of quote.split(/\r?\n/)){
+  for(const paragraph of content.split(/\r?\n/)){
    let line='';
    for(const word of paragraph.match(/\S+|\s+/gu)||[]){
     if(ctx.measureText(line+word).width>860){

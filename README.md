@@ -34,3 +34,11 @@ SillyTavern에서 한 메시지 안의 문구를 선택해 PNG 카드로 저장�
 | 고운돋움 | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/gowundodum) · [OFL](fonts/gowundodum-OFL.txt) |
 | 개구쟁이 | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/gaegu) · [OFL](fonts/gaegu-OFL.txt) |
 | 검은고딕 | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/blackhansans) · [OFL](fonts/blackhansans-OFL.txt) |
+
+## 1.2.0 페르소나 이름 가리기
+
+발췌 카드 설정창의 **페르소나 이름**에서 **가리기** 또는 **안 가리기**를 선택하세요. 기본값은 안 가리기입니다. 같은 브라우저와 사이트에서 선택 상태만 기억합니다.
+
+가리기를 켜면 현재 페르소나 이름과 `{user}`, `{{user}}`를 미리보기와 PNG에서 ○○로 바꿉니다. 원본 대화는 그대로 유지됩니다. 별명이나 이전 이름은 쉼표로 구분해 추가하세요. 추가 입력은 창을 닫으면 지워집니다.
+
+대소문자를 구분하지 않고 단어 안의 일치 부분도 바꿉니다. 띄어쓰기나 표기가 다른 이름은 남을 수 있으니 공유 전에 미리보기를 확인하세요.
